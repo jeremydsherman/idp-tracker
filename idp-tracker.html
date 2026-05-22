@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="IDP Tracker">
+<title>IDP Tracker</title>
+<style>
+  :root {
+    --blue: #1a56db;
+    --blue-light: #e8f0fe;
+    --blue-dark: #1e3a5f;
+    --green: #057a55;
+    --green-light: #def7ec;
+    --amber: #b45309;
+    --amber-light: #fef3c7;
+    --red: #c81e1e;
+    --red-light: #fde8e8;
+    --gray: #6b7280;
+    --gray-light: #f3f4f6;
+    --border: #e5e7eb;
+    --text: #111827;
+    --text-sec: #4b5563;
+    --white: #ffffff;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; color: var(--text); min-height: 100vh; }
+
+  /* NAV */
+  .nav { position: sticky; top: 0; z-index: 100; background: var(--white); border-bottom: 1px solid var(--border); }
+  .nav-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
+  .nav-title { font-size: 17px; font-weight: 700; color: var(--blue-dark); }
+  .nav-tabs { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 16px 0; gap: 4px; }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { flex-shrink: 0; padding: 8px 14px; border: none; background: none; font-size: 13px; font-weight: 500; color: var(--text-sec); border-bottom: 2px solid transparent; cursor: pointer; transition: all .15s; white-space: nowrap; }
+  .tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .tab-btn .badge { display: inline-block; background: var(--red); color: #fff; border-radius: 10px; font-size: 10px; font-weight: 700; padding: 1px 5px; margin-left: 4px; vertical-align: middle; }
+
+  /* MAIN */
+  .main { padding: 16px; max-width: 640px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* CARDS */
+  .goal-card { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 12px; overflow: hidden; box-shadow: var(--shadow); }
+  .goal-header { display: flex; align-items: flex-start; gap: 12px; padding: 14px 14px 12px; cursor: pointer; }
+  .goal-header-text { flex: 1; min-width: 0; }
+  .goal-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; line-height: 1.3; }
+  .goal-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .status-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
+  .status-not_started { background: var(--gray-light); color: var(--gray); }
+  .status-in_progress { background: var(--blue-light); color: var(--blue); }
+  .status-at_risk { background: var(--amber-light); color: var(--amber); }
+  .status-complete { background: var(--green-light); color: var(--green); }
+  .date-label { font-size: 11px; color: var(--text-sec); }
+  .date-overdue { color: var(--red); font-weight: 600; }
+  .chevron { font-size: 18px; color: var(--gray); transition: transform .2s; flex-shrink: 0; line-height: 1; }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* GOAL BODY */
+  .goal-body { display: none; border-top: 1px solid var(--border); }
+  .goal-body.open { display: block; }
+  .goal-section { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .goal-section:last-child { border-bottom: none; }
+  .goal-section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-sec); margin-bottom: 8px; }
+  .goal-desc { font-size: 14px; color: var(--text-sec); line-height: 1.5; }
+
+  /* STATUS SELECT */
+  .status-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .status-select { font-size: 13px; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--white); color: var(--text); flex: 1; min-width: 140px; }
+
+  /* MILESTONES */
+  .milestone { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; }
+  .milestone-check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); background: var(--white); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .15s; margin-top: 1px; }
+  .milestone-check.done { background: var(--green); border-color: var(--green); }
+  .milestone-check.done::after { content: '✓'; color: white; font-size: 11px; font-weight: 700; }
+  .milestone-text { font-size: 14px; color: var(--text); line-height: 1.4; flex: 1; }
+  .milestone-text.done { text-decoration: line-through; color: var(--text-sec); }
+  .milestone-date { font-size: 11px; color: var(--text-sec); white-space: nowrap; }
+
+  /* NOTES */
+  .note-input { width: 100%; font-size: 14px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); resize: vertical; min-height: 80px; font-family: inherit; color: var(--text); }
+  .note-input:focus { outline: none; border-color: var(--blue); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius-sm); border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-primary:active { opacity: .85; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-outline { background: none; border: 1px solid var(--border); color: var(--text-sec); }
+  .btn-danger { background: none; border: 1px solid var(--red); color: var(--red); }
+  .note-log { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .note-entry { background: var(--gray-light); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .note-entry-date { font-size: 11px; color: var(--text-sec); margin-bottom: 4px; }
+  .note-entry-text { font-size: 14px; color: var(--text); line-height: 1.4; white-space: pre-wrap; }
+  .note-delete { float: right; background: none; border: none; font-size: 16px; color: var(--text-sec); cursor: pointer; padding: 0; line-height: 1; }
+
+  /* DASHBOARD */
+  .dash-greeting { font-size: 22px; font-weight: 700; color: var(--blue-dark); margin-bottom: 4px; }
+  .dash-sub { font-size: 14px; color: var(--text-sec); margin-bottom: 20px; }
+  .dash-section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-sec); margin: 20px 0 10px; }
+  .dash-card { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); padding: 12px 14px; margin-bottom: 8px; box-shadow: var(--shadow); cursor: pointer; }
+  .dash-card:active { opacity: .8; }
+  .dash-card-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .dash-card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dash-card.overdue { border-left: 3px solid var(--red); }
+  .dash-card.soon { border-left: 3px solid var(--amber); }
+  .progress-bar-wrap { background: var(--gray-light); border-radius: 4px; height: 6px; margin-top: 10px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--blue); border-radius: 4px; transition: width .3s; }
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .stat-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; text-align: center; box-shadow: var(--shadow); }
+  .stat-num { font-size: 28px; font-weight: 700; color: var(--blue-dark); }
+  .stat-label { font-size: 11px; color: var(--text-sec); margin-top: 2px; }
+
+  /* ARCHIVE */
+  .archive-card { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); padding: 12px 14px; margin-bottom: 8px; opacity: .75; }
+  .archive-title { font-size: 14px; font-weight: 600; color: var(--text-sec); text-decoration: line-through; }
+  .archive-meta { font-size: 12px; color: var(--text-sec); margin-top: 4px; }
+
+  /* SETTINGS */
+  .settings-card { background: var(--white); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; margin-bottom: 12px; }
+  .settings-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .settings-desc { font-size: 13px; color: var(--text-sec); margin-bottom: 12px; line-height: 1.5; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--white); border-radius: var(--radius) var(--radius) 0 0; width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto; padding: 20px 16px 32px; }
+  .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+  .form-row { margin-bottom: 14px; }
+  .form-label { font-size: 13px; font-weight: 600; color: var(--text-sec); margin-bottom: 6px; display: block; }
+  .form-input { width: 100%; font-size: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: inherit; }
+  .form-input:focus { outline: none; border-color: var(--blue); }
+  textarea.form-input { min-height: 70px; resize: vertical; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn-cancel { background: var(--gray-light); color: var(--text); border: none; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--text); color: white; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 300; opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 40px 20px; color: var(--text-sec); font-size: 14px; }
+
+  @media (min-width: 480px) {
+    .main { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-header">
+    <div class="nav-title">IDP Tracker</div>
+    <button class="btn btn-outline btn-sm" onclick="openSettings()">⚙ Settings</button>
+  </div>
+  <div class="nav-tabs" id="navTabs">
+    <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard',this)">Dashboard</button>
+    <button class="tab-btn" data-tab="skills" onclick="switchTab('skills',this)">I. Skills</button>
+    <button class="tab-btn" data-tab="projects" onclick="switchTab('projects',this)">II. Projects</button>
+    <button class="tab-btn" data-tab="pubs" onclick="switchTab('pubs',this)">III. Pubs &amp; Meetings</button>
+    <button class="tab-btn" data-tab="archive" onclick="switchTab('archive',this)">Archive</button>
+  </div>
+</div>
+
+<div class="main">
+  <!-- DASHBOARD -->
+  <div class="section active" id="tab-dashboard">
+    <div class="dash-greeting" id="greeting">Good morning, Jeremy</div>
+    <div class="dash-sub" id="dashDate"></div>
+    <div class="stat-row" id="statRow"></div>
+    <div id="dashContent"></div>
+  </div>
+
+  <!-- SKILLS -->
+  <div class="section" id="tab-skills">
+    <div id="goalList-skills"></div>
+    <button class="btn btn-outline" style="width:100%;justify-content:center;margin-top:8px" onclick="openAddGoal('skills')">+ Add goal</button>
+  </div>
+
+  <!-- PROJECTS -->
+  <div class="section" id="tab-projects">
+    <div id="goalList-projects"></div>
+    <button class="btn btn-outline" style="width:100%;justify-content:center;margin-top:8px" onclick="openAddGoal('projects')">+ Add goal</button>
+  </div>
+
+  <!-- PUBS -->
+  <div class="section" id="tab-pubs">
+    <div id="goalList-pubs"></div>
+    <button class="btn btn-outline" style="width:100%;justify-content:center;margin-top:8px" onclick="openAddGoal('pubs')">+ Add goal</button>
+  </div>
+
+  <!-- ARCHIVE -->
+  <div class="section" id="tab-archive">
+    <div id="archiveList"></div>
+    <div id="archiveEmpty" class="empty" style="display:none">No completed goals yet.</div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-title">Settings</div>
+    <div class="settings-card">
+      <div class="settings-title">Reminder notifications</div>
+      <div class="settings-desc">Enable push notifications to be reminded about upcoming deadlines. You'll receive a daily reminder at 8 AM if any deadlines are within 30 days, and weekly check-in prompts.</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="requestNotifications()">Enable notifications</button>
+        <button class="btn btn-outline" onclick="testNotification()">Test notification</button>
+      </div>
+      <div id="notifStatus" style="margin-top:10px;font-size:13px;color:var(--text-sec)"></div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-title">Data backup</div>
+      <div class="settings-desc">Export your progress data as a JSON file. Import to restore or transfer to another device. Do this regularly to protect 4 years of tracking.</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="exportData()">Export data</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">Import data</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+      </div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-title">Reset all data</div>
+      <div class="settings-desc">Reload the original IDP goals, discarding all progress. This cannot be undone — export first.</div>
+      <button class="btn btn-danger" onclick="resetData()">Reset to defaults</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" style="flex:1" onclick="closeSettings()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT GOAL MODAL -->
+<div class="modal-overlay" id="goalModal">
+  <div class="modal">
+    <div class="modal-title" id="goalModalTitle">Add goal</div>
+    <div class="form-row">
+      <label class="form-label">Title</label>
+      <input class="form-input" id="gTitle" placeholder="Goal title">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Description</label>
+      <textarea class="form-input" id="gDesc" placeholder="What does success look like?"></textarea>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Deadline</label>
+      <input class="form-input" type="date" id="gDate">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Accountability</label>
+      <input class="form-input" id="gAcct" placeholder="e.g. Share with Dr. Corcoran at monthly meeting">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" style="flex:1" onclick="closeGoalModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveGoalModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MILESTONE MODAL -->
+<div class="modal-overlay" id="milestoneModal">
+  <div class="modal">
+    <div class="modal-title" id="milestoneModalTitle">Add milestone</div>
+    <div class="form-row">
+      <label class="form-label">Milestone</label>
+      <input class="form-input" id="mText" placeholder="e.g. Enroll in course">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Target date (optional)</label>
+      <input class="form-input" type="date" id="mDate">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" style="flex:1" onclick="closeMilestoneModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveMilestoneModal()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DEFAULT DATA ─────────────────────────────────────────────────────────────
+const DEFAULT_GOALS = [
+  // SKILLS
+  {
+    id: 's1', tab: 'skills', status: 'not_started',
+    title: 'ASAM MI Essentials Certificate',
+    desc: 'Enroll and complete 4-hour self-paced course. Pass post-test (≥12/15). Cost: $119 from education stipend ($69 course + $50 ASAM membership).',
+    deadline: '2026-12-31',
+    accountability: 'Share certificate with Dr. Corcoran. Review at biannual meeting with Dr. Perez.',
+    milestones: [
+      { id: 'm1a', text: 'Join ASAM ($50 membership)', date: '2026-08-31', done: false },
+      { id: 'm1b', text: 'Enroll in MI Essentials course', date: '2026-09-30', done: false },
+      { id: 'm1c', text: 'Complete all modules', date: '2026-11-30', done: false },
+      { id: 'm1d', text: 'Pass post-test (≥12/15)', date: '2026-12-15', done: false },
+      { id: 'm1e', text: 'Add certificate to biosketch', date: '2026-12-31', done: false },
+    ],
+    notes: []
+  },
+  {
+    id: 's2', tab: 'skills', status: 'not_started',
+    title: 'NLP Specialization — Coursera / DeepLearning.AI',
+    desc: 'Complete all 4 courses: (1) Classification & Vector Spaces, (2) Probabilistic Models, (3) Sequence Models, (4) Attention Models. Subscribe ~$50–80/month from tuition stipend. Apply methods in PREDiCTOR analyses.',
+    deadline: '2027-12-31',
+    accountability: 'Progress reviewed monthly with Dr. Corcoran. Methods applied to PREDiCTOR dataset by June 2027.',
+    milestones: [
+      { id: 'm2a', text: 'Enroll in Coursera', date: '2026-09-01', done: false },
+      { id: 'm2b', text: 'Course 1: Classification & Vector Spaces', date: '2026-12-31', done: false },
+      { id: 'm2c', text: 'Course 2: Probabilistic Models', date: '2027-03-31', done: false },
+      { id: 'm2d', text: 'Apply NLP methods in PREDiCTOR dataset', date: '2027-06-30', done: false },
+      { id: 'm2e', text: 'Course 3: Sequence Models', date: '2027-09-30', done: false },
+      { id: 'm2f', text: 'Course 4: Attention Models — full specialization complete', date: '2027-12-31', done: false },
+    ],
+    notes: []
+  },
+  {
+    id: 's3', tab: 'skills', status: 'not_started',
+    title: 'UMass CIMT Certificate',
+    desc: '38-hour certificate in MI with MITI-coded standardized patient sessions. 20 CME credits, APA/NBCC-approved. Cost ~$1,700 (roll over PGY-1 tuition + PGY-2 tuition stipend). Requires program approval for cost and protected time for live Zoom sessions.',
+    deadline: '2028-06-30',
+    accountability: 'Program approval confirmed with Dr. Perez by December 2026. MITI score shared with Dr. Corcoran on completion.',
+    milestones: [
+      { id: 'm3a', text: 'Confirm cost and time approval with Dr. Perez', date: '2026-12-31', done: false },
+      { id: 'm3b', text: 'Apply to next available cohort', date: '2027-05-31', done: false },
+      { id: 'm3c', text: 'Enroll (PGY-2 start)', date: '2027-07-31', done: false },
+      { id: 'm3d', text: 'Complete all asynchronous modules', date: '2027-12-31', done: false },
+      { id: 'm3e', text: 'Complete live Zoom sessions', date: '2028-03-31', done: false },
+      { id: 'm3f', text: 'Pass MITI standardized patient assessment', date: '2028-05-31', done: false },
+      { id: 'm3g', text: 'Add certificate to biosketch', date: '2028-06-30', done: false },
+    ],
+    notes: []
+  },
+  {
+    id: 's4', tab: 'skills', status: 'in_progress',
+    title: 'Structured Reading Program',
+    desc: 'Read ≥3 papers per week. Maintain reading list shared with Dr. Corcoran. Books: Miller & Rollnick MI 4th ed.; Prochaska & DiClemente TTM; Eisenstein Intro to NLP (free PDF); Huys, Maia & Frank Computational Psychiatry.',
+    deadline: '2030-06-30',
+    accountability: 'Reading list included in monthly updates to Dr. Corcoran.',
+    milestones: [
+      { id: 'm4a', text: 'Purchase / obtain all 4 books', date: '2026-08-31', done: false },
+      { id: 'm4b', text: 'Finish Miller & Rollnick MI 4th ed.', date: '2026-12-31', done: false },
+      { id: 'm4c', text: 'Finish Prochaska & DiClemente TTM', date: '2027-03-31', done: false },
+      { id: 'm4d', text: 'Finish Eisenstein Intro to NLP', date: '2027-06-30', done: false },
+      { id: 'm4e', text: 'Finish Huys et al. Computational Psychiatry', date: '2027-12-31', done: false },
+    ],
+    notes: []
+  },
+  // PROJECTS
+  {
+    id: 'p1', tab: 'projects', status: 'not_started',
+    title: 'PREDiCTOR Project — Independent NLP Analysis',
+    desc: 'Identify sub-question with Dr. Corcoran relevant to SUD patients or behavioral change language. Write analysis plan. Execute on Mount Sinai HPC (Minerva). Produce manuscript.',
+    deadline: '2028-06-30',
+    accountability: 'Monthly check-ins with Dr. Corcoran. Progress presented at biannual residency leadership meetings.',
+    milestones: [
+      { id: 'mp1a', text: 'Identify specific sub-question with Dr. Corcoran', date: '2026-09-30', done: false },
+      { id: 'mp1b', text: 'Written analysis plan approved by Dr. Corcoran', date: '2026-12-31', done: false },
+      { id: 'mp1c', text: 'HPC access and environment set up on Minerva', date: '2027-01-31', done: false },
+      { id: 'mp1d', text: 'Analysis complete; results presented internally', date: '2027-06-30', done: false },
+      { id: 'mp1e', text: 'Manuscript first draft', date: '2027-12-31', done: false },
+      { id: 'mp1f', text: 'Manuscript submitted', date: '2028-06-30', done: false },
+    ],
+    notes: []
+  },
+  {
+    id: 'p2', tab: 'projects', status: 'not_started',
+    title: 'Public MI Datasets — Independent Analysis',
+    desc: 'Literature review to identify available MI datasets (e.g., MISC-coded transcripts, AnnoMI corpus, published trial data). Select one. Execute NLP analysis. Submit manuscript.',
+    deadline: '2027-12-31',
+    accountability: 'Analysis plan reviewed by Dr. Corcoran. Manuscript circulated to mentor team before submission.',
+    milestones: [
+      { id: 'mp2a', text: 'Dataset identified via literature review', date: '2026-09-30', done: false },
+      { id: 'mp2b', text: 'Dataset obtained / access confirmed', date: '2026-10-31', done: false },
+      { id: 'mp2c', text: 'Analysis plan written and reviewed by Dr. Corcoran', date: '2026-11-30', done: false },
+      { id: 'mp2d', text: 'Analysis complete', date: '2027-06-30', done: false },
+      { id: 'mp2e', text: 'Manuscript submitted', date: '2027-12-31', done: false },
+    ],
+    notes: []
+  },
+  {
+    id: 'p3', tab: 'projects', status: 'not_started',
+    title: 'IRB Protocol — Prospective AV Recording of MI at AIMS',
+    desc: 'Draft IRB protocol for AV recording of MI sessions with inpatient SUD patients at AIMS. Cover: consent, HIPAA-compliant storage/de-identification, inclusion/exclusion criteria, outcome measures (treatment initiation, outpatient attendance, substance use at follow-up), NLP pipeline. Consult Dr. Hurd re: AIMS workflow integration.',
+    deadline: '2027-07-31',
+    accountability: 'Draft reviewed by Dr. Corcoran and Dr. Hurd before submission. Status updated at biannual residency leadership meetings.',
+    milestones: [
+      { id: 'mp3a', text: 'Initial meeting with Dr. Hurd re: AIMS workflow integration', date: '2026-10-31', done: false },
+      { id: 'mp3b', text: 'Consult Mount Sinai IRB office', date: '2026-12-31', done: false },
+      { id: 'mp3c', text: 'IRB protocol first draft complete', date: '2027-03-31', done: false },
+      { id: 'mp3d', text: 'Draft reviewed by Dr. Corcoran and Dr. Hurd', date: '2027-04-30', done: false },
+      { id: 'mp3e', text: 'IRB submitted', date: '2027-05-31', done: false },
+      { id: 'mp3f', text: 'IRB approval obtained', date: '2027-07-31', done: false },
+      { id: 'mp3g', text: 'Enrollment begins', date: '2027-07-31', done: false },
+    ],
+    notes: []
+  },
+  // PUBS & MEETINGS
+  {
+    id: 'b1', tab: 'pubs', status: 'in_progress',
+    title: 'Manuscript 1: Multi-omics Dorsal Striatum Paper',
+    desc: 'Currently under review. Respond to revisions within 6 weeks of receipt. Track through to acceptance.',
+    deadline: '2027-06-30',
+    accountability: 'Revision timeline shared with Dr. Hurd. Update residency leadership at first biannual meeting.',
+    milestones: [
+      { id: 'mb1a', text: 'Respond to first round of revisions', date: '2026-09-30', done: false },
+      { id: 'mb1b', text: 'Manuscript accepted', date: '2027-06-30', done: false },
+    ],
+    notes: []
+  },
+  {
+    id: 'b2', tab: 'pubs', status: 'in_progress',
+    title: 'Manuscript 2: EHHOP / Student Clinic Paper',
+    desc: 'Complete write-up of EHHOP project. Obtain co-author approval and submit.',
+    deadline: '2026-12-31',
+    accountability: 'Update residency leadership at first biannual meeting.',
+    milestones: [
+      { id: 'mb2a', text: 'Complete full draft', date: '2026-09-30', done: false },
+      { id: 'mb2b', text: 'Co-author approval obtained', date: '2026-11-15', done: false },
+      { id: 'mb2c', text: 'Submitted to journal', date: '2026-12-31', done: false },
+    ],
+    notes: []
+  },
+  {
+    id: 'b3', tab: 'pubs', status: 'not_started',
+    title: 'Review Paper: Computational Approaches to MI in SUD',
+    desc: 'Scope: NLP methods applied to MI transcripts — state of field, gaps, future directions. Target journals: Drug and Alcohol Dependence, npj Mental Health Research. Circulate to Dr. Corcoran and Dr. Hurd before submission.',
+    deadline: '2027-06-30',
+    accountability: 'Outline shared with Dr. Corcoran at July 2026 meeting. Draft reviewed by both mentors before submission.',
+    milestones: [
+      { id: 'mb3a', text: 'Outline complete; share with Dr. Corcoran', date: '2026-09-30', done: false },
+      { id: 'mb3b', text: 'First full draft', date: '2027-01-31', done: false },
+      { id: 'mb3c', text: 'Reviewed by Dr. Corcoran and Dr. Hurd', date: '2027-03-31', done: false },
+      { id: 'mb3d', text: 'Submitted to journal', date: '2027-06-30', done: false },
+    ],
+    notes: []
+  },
+  {
+    id: 'b4', tab: 'pubs', status: 'not_started',
+    title: 'Conferences: ACNP, SOBP, CPDD, SPR',
+    desc: 'Program provides $2,000/year travel support. ACNP: program-funded annual attendance. SOBP 2027+: Dr. Corcoran attends; target when data available. CPDD 2027: submit abstract January 2027. SPR Stockholm 2027: explore trainee travel grant; international travel exceeds $2,000 allotment.',
+    deadline: '2027-06-30',
+    accountability: 'Discuss SPR travel funding with Dr. Perez. Apply for ACNP Young Investigator award when work is ready.',
+    milestones: [
+      { id: 'mb4a', text: 'Submit CPDD 2027 abstract (deadline ~Jan 2027)', date: '2027-01-31', done: false },
+      { id: 'mb4b', text: 'Discuss SPR 2027 Stockholm travel funding with Dr. Perez', date: '2026-12-31', done: false },
+      { id: 'mb4c', text: 'Attend CPDD 2027 (Portland, June 2027)', date: '2027-06-20', done: false },
+      { id: 'mb4d', text: 'Attend SOBP 2027', date: '2027-05-31', done: false },
+      { id: 'mb4e', text: 'Attend ACNP 2026/27', date: '2026-12-31', done: false },
+    ],
+    notes: []
+  }
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let state = { goals: [], archived: [] };
+let editingGoalId = null;
+let editingMilestoneGoalId = null;
+let editingMilestoneId = null;
+let addingGoalTab = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('idp_tracker_v2');
+    if (raw) { state = JSON.parse(raw); return; }
+  } catch(e) {}
+  state = { goals: JSON.parse(JSON.stringify(DEFAULT_GOALS)), archived: [] };
+  saveState();
+}
+
+function saveState() {
+  localStorage.setItem('idp_tracker_v2', JSON.stringify(state));
+}
+
+function resetData() {
+  if (!confirm('Reset all data to defaults? Export first to avoid losing progress.')) return;
+  state = { goals: JSON.parse(JSON.stringify(DEFAULT_GOALS)), archived: [] };
+  saveState();
+  render();
+  toast('Data reset to defaults');
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function render() {
+  renderDashboard();
+  renderGoalList('skills');
+  renderGoalList('projects');
+  renderGoalList('pubs');
+  renderArchive();
+  updateTabBadges();
+}
+
+function updateTabBadges() {
+  const tabs = ['skills','projects','pubs'];
+  tabs.forEach(tab => {
+    const btn = document.querySelector(`[data-tab="${tab}"]`);
+    if (!btn) return;
+    const overdue = state.goals.filter(g => g.tab === tab && g.status !== 'complete' && isOverdue(g.deadline)).length;
+    const existing = btn.querySelector('.badge');
+    if (existing) existing.remove();
+    if (overdue > 0) {
+      const b = document.createElement('span');
+      b.className = 'badge';
+      b.textContent = overdue;
+      btn.appendChild(b);
+    }
+  });
+}
+
+function isOverdue(dateStr) {
+  if (!dateStr) return false;
+  return new Date(dateStr + 'T23:59:59') < new Date();
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const diff = new Date(dateStr + 'T23:59:59') - new Date();
+  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+}
+
+function fmtDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function deadlineLabel(g) {
+  if (!g.deadline || g.status === 'complete') return '';
+  const days = daysUntil(g.deadline);
+  if (days < 0) return `<span class="date-label date-overdue">Overdue by ${Math.abs(days)}d</span>`;
+  if (days === 0) return `<span class="date-label date-overdue">Due today</span>`;
+  if (days <= 30) return `<span class="date-label" style="color:var(--amber);font-weight:600">Due ${fmtDate(g.deadline)} (${days}d)</span>`;
+  return `<span class="date-label">Due ${fmtDate(g.deadline)}</span>`;
+}
+
+function milestoneProgress(g) {
+  if (!g.milestones || g.milestones.length === 0) return null;
+  const done = g.milestones.filter(m => m.done).length;
+  return { done, total: g.milestones.length, pct: Math.round(done / g.milestones.length * 100) };
+}
+
+function renderDashboard() {
+  const now = new Date();
+  const hour = now.getHours();
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('greeting').textContent = `${greet}, Jeremy`;
+  document.getElementById('dashDate').textContent = now.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+
+  const active = state.goals.filter(g => g.status !== 'complete');
+  const overdue = active.filter(g => isOverdue(g.deadline));
+  const soon = active.filter(g => { const d = daysUntil(g.deadline); return d !== null && d >= 0 && d <= 30; });
+  const completed = state.goals.filter(g => g.status === 'complete').length + state.archived.length;
+
+  document.getElementById('statRow').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${active.length}</div><div class="stat-label">Active goals</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:${overdue.length>0?'var(--red)':'var(--blue-dark)'}">${overdue.length}</div><div class="stat-label">Overdue</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--green)">${completed}</div><div class="stat-label">Completed</div></div>
+  `;
+
+  let html = '';
+  if (overdue.length > 0) {
+    html += `<div class="dash-section-title">⚠ Overdue</div>`;
+    overdue.forEach(g => {
+      html += dashCard(g, 'overdue');
+    });
+  }
+  if (soon.length > 0) {
+    html += `<div class="dash-section-title">⏰ Due within 30 days</div>`;
+    soon.forEach(g => html += dashCard(g, 'soon'));
+  }
+
+  // Next upcoming milestones
+  const upcomingMilestones = [];
+  state.goals.forEach(g => {
+    if (g.status === 'complete') return;
+    (g.milestones || []).forEach(m => {
+      if (!m.done && m.date) {
+        const d = daysUntil(m.date);
+        if (d !== null && d >= 0 && d <= 60) upcomingMilestones.push({ g, m, days: d });
+      }
+    });
+  });
+  upcomingMilestones.sort((a,b) => a.days - b.days);
+  if (upcomingMilestones.length > 0) {
+    html += `<div class="dash-section-title">📋 Upcoming milestones (60 days)</div>`;
+    upcomingMilestones.slice(0, 6).forEach(({ g, m, days }) => {
+      html += `<div class="dash-card" onclick="goToGoal('${g.id}')">
+        <div class="dash-card-title">${escHtml(m.text)}</div>
+        <div class="dash-card-meta">
+          <span class="status-badge status-${g.status}">${statusLabel(g.status)}</span>
+          <span class="date-label">${fmtDate(m.date)} · ${escHtml(g.title)}</span>
+        </div>
+      </div>`;
+    });
+  }
+
+  if (overdue.length === 0 && soon.length === 0 && upcomingMilestones.length === 0) {
+    html += `<div class="empty">All goals are on track. No deadlines in the next 60 days.</div>`;
+  }
+
+  document.getElementById('dashContent').innerHTML = html;
+}
+
+function dashCard(g, cls) {
+  const prog = milestoneProgress(g);
+  return `<div class="dash-card ${cls}" onclick="goToGoal('${g.id}')">
+    <div class="dash-card-title">${escHtml(g.title)}</div>
+    <div class="dash-card-meta">
+      <span class="status-badge status-${g.status}">${statusLabel(g.status)}</span>
+      ${deadlineLabel(g)}
+    </div>
+    ${prog ? `<div class="progress-bar-wrap"><div class="progress-bar" style="width:${prog.pct}%"></div></div>` : ''}
+  </div>`;
+}
+
+function goToGoal(id) {
+  const g = state.goals.find(x => x.id === id);
+  if (!g) return;
+  switchTabById(g.tab);
+  setTimeout(() => {
+    const el = document.getElementById('goal-' + id);
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); openCard(id); }
+  }, 100);
+}
+
+function switchTabById(tab) {
+  const btn = document.querySelector(`[data-tab="${tab}"]`);
+  if (btn) switchTab(tab, btn);
+}
+
+function renderGoalList(tab) {
+  const el = document.getElementById('goalList-' + tab);
+  if (!el) return;
+  const goals = state.goals.filter(g => g.tab === tab && g.status !== 'complete');
+  if (goals.length === 0) { el.innerHTML = '<div class="empty">No active goals. Add one below.</div>'; return; }
+  el.innerHTML = goals.map(g => goalCard(g)).join('');
+}
+
+function goalCard(g) {
+  const prog = milestoneProgress(g);
+  const isOpen = g._open;
+  const notes = (g.notes || []).slice().reverse();
+  const milestones = g.milestones || [];
+
+  return `<div class="goal-card" id="goal-${g.id}">
+    <div class="goal-header" onclick="toggleCard('${g.id}')">
+      <div class="goal-header-text">
+        <div class="goal-title">${escHtml(g.title)}</div>
+        <div class="goal-meta">
+          <span class="status-badge status-${g.status}">${statusLabel(g.status)}</span>
+          ${deadlineLabel(g)}
+        </div>
+        ${prog ? `<div class="progress-bar-wrap" style="margin-top:8px"><div class="progress-bar" style="width:${prog.pct}%"></div></div>` : ''}
+      </div>
+      <span class="chevron ${isOpen ? 'open' : ''}">›</span>
+    </div>
+    <div class="goal-body ${isOpen ? 'open' : ''}">
+      <!-- Description -->
+      <div class="goal-section">
+        <div class="goal-section-title">Description</div>
+        <div class="goal-desc">${escHtml(g.desc)}</div>
+      </div>
+      <!-- Accountability -->
+      <div class="goal-section">
+        <div class="goal-section-title">Accountability</div>
+        <div class="goal-desc">${escHtml(g.accountability || '—')}</div>
+      </div>
+      <!-- Status -->
+      <div class="goal-section">
+        <div class="goal-section-title">Status</div>
+        <div class="status-row">
+          <select class="status-select" onchange="setStatus('${g.id}', this.value)">
+            <option value="not_started" ${g.status==='not_started'?'selected':''}>Not started</option>
+            <option value="in_progress" ${g.status==='in_progress'?'selected':''}>In progress</option>
+            <option value="at_risk" ${g.status==='at_risk'?'selected':''}>At risk</option>
+            <option value="complete" ${g.status==='complete'?'selected':''}>Complete ✓</option>
+          </select>
+        </div>
+      </div>
+      <!-- Milestones -->
+      <div class="goal-section">
+        <div class="goal-section-title">Milestones ${prog ? `(${prog.done}/${prog.total})` : ''}</div>
+        ${milestones.length === 0 ? '<div class="goal-desc" style="color:var(--text-sec)">No milestones yet.</div>' : ''}
+        ${milestones.map(m => `
+          <div class="milestone">
+            <div class="milestone-check ${m.done ? 'done' : ''}" onclick="toggleMilestone('${g.id}','${m.id}')"></div>
+            <div style="flex:1">
+              <div class="milestone-text ${m.done ? 'done' : ''}">${escHtml(m.text)}</div>
+              ${m.date ? `<div class="milestone-date">${fmtDate(m.date)}</div>` : ''}
+            </div>
+            <div style="display:flex;gap:4px;flex-shrink:0;margin-left:6px">
+              <button style="background:none;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--text-sec);cursor:pointer" onclick="openEditMilestone('${g.id}','${m.id}')">✏</button>
+              <button style="background:none;border:1px solid var(--red);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--red);cursor:pointer" onclick="deleteMilestone('${g.id}','${m.id}')">✕</button>
+            </div>
+          </div>
+        `).join('')}
+        <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="openAddMilestone('${g.id}')">+ Milestone</button>
+      </div>
+      <!-- Notes -->
+      <div class="goal-section">
+        <div class="goal-section-title">Progress log</div>
+        <textarea class="note-input" id="noteInput-${g.id}" placeholder="Add a progress note…"></textarea>
+        <button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="addNote('${g.id}')">Save note</button>
+        ${notes.length > 0 ? `<div class="note-log">${notes.map((n,i) => `
+          <div class="note-entry">
+            <button class="note-delete" onclick="deleteNote('${g.id}','${n.id}')">×</button>
+            <div class="note-entry-date">${n.date}</div>
+            <div class="note-entry-text">${escHtml(n.text)}</div>
+          </div>`).join('')}</div>` : ''}
+      </div>
+      <!-- Actions -->
+      <div class="goal-section" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-outline btn-sm" onclick="openEditGoal('${g.id}')">✏ Edit goal</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteGoal('${g.id}')">Delete</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderArchive() {
+  const el = document.getElementById('archiveList');
+  const empty = document.getElementById('archiveEmpty');
+  const completed = state.goals.filter(g => g.status === 'complete');
+  const all = [...completed, ...state.archived];
+  if (all.length === 0) {
+    el.innerHTML = '';
+    if (empty) empty.style.display = 'block';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+  el.innerHTML = all.map(g => `
+    <div class="archive-card">
+      <div class="archive-title">${escHtml(g.title)}</div>
+      <div class="archive-meta">${g.completedDate ? 'Completed ' + g.completedDate : 'Complete'} · ${tabLabel(g.tab)}</div>
+      ${(g.notes||[]).length > 0 ? `<div class="archive-meta" style="margin-top:4px">${(g.notes||[]).length} progress note${g.notes.length>1?'s':''}</div>` : ''}
+      <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="restoreGoal('${g.id}')">Restore</button>
+    </div>`).join('');
+}
+
+// ─── INTERACTIONS ─────────────────────────────────────────────────────────────
+function toggleCard(id) {
+  const g = state.goals.find(x => x.id === id);
+  if (!g) return;
+  g._open = !g._open;
+  saveState();
+  const tab = g.tab;
+  renderGoalList(tab);
+  renderArchive();
+}
+
+function openCard(id) {
+  const g = state.goals.find(x => x.id === id);
+  if (!g || g._open) return;
+  g._open = true;
+  saveState();
+  renderGoalList(g.tab);
+}
+
+function setStatus(id, val) {
+  const g = state.goals.find(x => x.id === id);
+  if (!g) return;
+  g.status = val;
+  if (val === 'complete') {
+    g.completedDate = new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+    g._open = false;
+  }
+  saveState();
+  render();
+  if (val === 'complete') toast(`"${g.title}" marked complete!`);
+}
+
+function toggleMilestone(goalId, milestoneId) {
+  const g = state.goals.find(x => x.id === goalId);
+  if (!g) return;
+  const m = g.milestones.find(x => x.id === milestoneId);
+  if (!m) return;
+  m.done = !m.done;
+  saveState();
+  renderGoalList(g.tab);
+  renderDashboard();
+  updateTabBadges();
+}
+
+function addNote(goalId) {
+  const input = document.getElementById('noteInput-' + goalId);
+  if (!input || !input.value.trim()) return;
+  const g = state.goals.find(x => x.id === goalId);
+  if (!g) return;
+  if (!g.notes) g.notes = [];
+  g.notes.push({
+    id: 'n' + Date.now(),
+    date: new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' }),
+    text: input.value.trim()
+  });
+  input.value = '';
+  saveState();
+  renderGoalList(g.tab);
+  toast('Note saved');
+}
+
+function deleteNote(goalId, noteId) {
+  const g = state.goals.find(x => x.id === goalId);
+  if (!g) return;
+  g.notes = g.notes.filter(n => n.id !== noteId);
+  saveState();
+  renderGoalList(g.tab);
+}
+
+function deleteGoal(id) {
+  if (!confirm('Delete this goal? This cannot be undone.')) return;
+  state.goals = state.goals.filter(g => g.id !== id);
+  saveState();
+  render();
+  toast('Goal deleted');
+}
+
+function restoreGoal(id) {
+  // Check in completed goals first
+  const g = state.goals.find(x => x.id === id);
+  if (g) { g.status = 'in_progress'; g.completedDate = null; saveState(); render(); toast('Goal restored'); return; }
+  const a = state.archived.find(x => x.id === id);
+  if (a) {
+    a.status = 'in_progress'; a.completedDate = null;
+    state.goals.push(a);
+    state.archived = state.archived.filter(x => x.id !== id);
+    saveState(); render(); toast('Goal restored');
+  }
+}
+
+// ─── ADD / EDIT GOAL MODAL ────────────────────────────────────────────────────
+function openAddGoal(tab) {
+  editingGoalId = null;
+  addingGoalTab = tab;
+  document.getElementById('goalModalTitle').textContent = 'Add goal';
+  document.getElementById('gTitle').value = '';
+  document.getElementById('gDesc').value = '';
+  document.getElementById('gDate').value = '';
+  document.getElementById('gAcct').value = '';
+  document.getElementById('goalModal').classList.add('open');
+}
+
+function openEditGoal(id) {
+  editingGoalId = id;
+  const g = state.goals.find(x => x.id === id);
+  if (!g) return;
+  document.getElementById('goalModalTitle').textContent = 'Edit goal';
+  document.getElementById('gTitle').value = g.title || '';
+  document.getElementById('gDesc').value = g.desc || '';
+  document.getElementById('gDate').value = g.deadline || '';
+  document.getElementById('gAcct').value = g.accountability || '';
+  document.getElementById('goalModal').classList.add('open');
+}
+
+function closeGoalModal() { document.getElementById('goalModal').classList.remove('open'); }
+
+function saveGoalModal() {
+  const title = document.getElementById('gTitle').value.trim();
+  if (!title) { alert('Please enter a title.'); return; }
+  if (editingGoalId) {
+    const g = state.goals.find(x => x.id === editingGoalId);
+    if (g) {
+      g.title = title;
+      g.desc = document.getElementById('gDesc').value.trim();
+      g.deadline = document.getElementById('gDate').value;
+      g.accountability = document.getElementById('gAcct').value.trim();
+    }
+  } else {
+    state.goals.push({
+      id: 'g' + Date.now(), tab: addingGoalTab, status: 'not_started',
+      title, desc: document.getElementById('gDesc').value.trim(),
+      deadline: document.getElementById('gDate').value,
+      accountability: document.getElementById('gAcct').value.trim(),
+      milestones: [], notes: []
+    });
+  }
+  saveState(); render(); closeGoalModal();
+  toast(editingGoalId ? 'Goal updated' : 'Goal added');
+}
+
+// ─── ADD MILESTONE MODAL ──────────────────────────────────────────────────────
+function openAddMilestone(goalId) {
+  editingMilestoneGoalId = goalId;
+  editingMilestoneId = null;
+  document.getElementById('milestoneModalTitle').textContent = 'Add milestone';
+  document.getElementById('mText').value = '';
+  document.getElementById('mDate').value = '';
+  document.getElementById('milestoneModal').classList.add('open');
+}
+
+function openEditMilestone(goalId, milestoneId) {
+  const g = state.goals.find(x => x.id === goalId);
+  if (!g) return;
+  const m = g.milestones.find(x => x.id === milestoneId);
+  if (!m) return;
+  editingMilestoneGoalId = goalId;
+  editingMilestoneId = milestoneId;
+  document.getElementById('milestoneModalTitle').textContent = 'Edit milestone';
+  document.getElementById('mText').value = m.text || '';
+  document.getElementById('mDate').value = m.date || '';
+  document.getElementById('milestoneModal').classList.add('open');
+}
+
+function deleteMilestone(goalId, milestoneId) {
+  if (!confirm('Delete this milestone?')) return;
+  const g = state.goals.find(x => x.id === goalId);
+  if (!g) return;
+  g.milestones = g.milestones.filter(m => m.id !== milestoneId);
+  saveState();
+  renderGoalList(g.tab);
+  renderDashboard();
+  toast('Milestone deleted');
+}
+
+function closeMilestoneModal() { document.getElementById('milestoneModal').classList.remove('open'); }
+
+function saveMilestoneModal() {
+  const text = document.getElementById('mText').value.trim();
+  if (!text) { alert('Please enter a milestone.'); return; }
+  const g = state.goals.find(x => x.id === editingMilestoneGoalId);
+  if (!g) return;
+  if (!g.milestones) g.milestones = [];
+  if (editingMilestoneId) {
+    const m = g.milestones.find(x => x.id === editingMilestoneId);
+    if (m) { m.text = text; m.date = document.getElementById('mDate').value; }
+  } else {
+    g.milestones.push({ id: 'm' + Date.now(), text, date: document.getElementById('mDate').value, done: false });
+  }
+  saveState();
+  renderGoalList(g.tab);
+  renderDashboard();
+  closeMilestoneModal();
+  toast(editingMilestoneId ? 'Milestone updated' : 'Milestone added');
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function openSettings() { document.getElementById('settingsModal').classList.add('open'); updateNotifStatus(); }
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+function updateNotifStatus() {
+  const el = document.getElementById('notifStatus');
+  if (!('Notification' in window)) { el.textContent = 'Notifications not supported in this browser.'; return; }
+  const p = Notification.permission;
+  el.textContent = p === 'granted' ? '✓ Notifications enabled' : p === 'denied' ? '✗ Notifications blocked — enable in browser settings' : 'Not yet enabled.';
+  el.style.color = p === 'granted' ? 'var(--green)' : p === 'denied' ? 'var(--red)' : 'var(--text-sec)';
+}
+
+async function requestNotifications() {
+  if (!('Notification' in window)) { alert('Notifications not supported in this browser.'); return; }
+  const p = await Notification.requestPermission();
+  updateNotifStatus();
+  if (p === 'granted') {
+    toast('Notifications enabled!');
+    scheduleNotifications();
+  } else {
+    toast('Notifications not enabled');
+  }
+}
+
+function testNotification() {
+  if (Notification.permission !== 'granted') { alert('Please enable notifications first.'); return; }
+  new Notification('IDP Tracker', { body: 'Test notification — reminders are working!', icon: '' });
+}
+
+function scheduleNotifications() {
+  // Store last check time; on each page load check if we need to fire a notification
+  localStorage.setItem('idp_notif_enabled', '1');
+}
+
+function checkAndFireNotifications() {
+  if (Notification.permission !== 'granted') return;
+  if (!localStorage.getItem('idp_notif_enabled')) return;
+  const lastCheck = localStorage.getItem('idp_last_notif_check');
+  const now = Date.now();
+  // Fire at most once per day
+  if (lastCheck && (now - parseInt(lastCheck)) < 20 * 60 * 60 * 1000) return;
+  localStorage.setItem('idp_last_notif_check', String(now));
+
+  const overdue = state.goals.filter(g => g.status !== 'complete' && isOverdue(g.deadline));
+  const soon = state.goals.filter(g => { const d = daysUntil(g.deadline); return d !== null && d >= 0 && d <= 14 && g.status !== 'complete'; });
+  const milestoneSoon = [];
+  state.goals.forEach(g => {
+    if (g.status === 'complete') return;
+    (g.milestones||[]).forEach(m => {
+      if (!m.done && m.date) { const d = daysUntil(m.date); if (d !== null && d >= 0 && d <= 7) milestoneSoon.push({ g, m, d }); }
+    });
+  });
+
+  if (overdue.length > 0) {
+    new Notification('IDP Tracker — Overdue', {
+      body: `${overdue.length} goal${overdue.length>1?'s are':' is'} overdue: ${overdue.map(g=>g.title).join(', ')}`
+    });
+  } else if (soon.length > 0) {
+    new Notification('IDP Tracker — Upcoming deadline', {
+      body: `${soon[0].title} is due ${fmtDate(soon[0].deadline)}`
+    });
+  } else if (milestoneSoon.length > 0) {
+    new Notification('IDP Tracker — Milestone due soon', {
+      body: `${milestoneSoon[0].m.text} (${milestoneSoon[0].g.title}) due ${fmtDate(milestoneSoon[0].m.date)}`
+    });
+  }
+}
+
+// ─── IMPORT / EXPORT ─────────────────────────────────────────────────────────
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `idp-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Data exported');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.goals) throw new Error('Invalid format');
+      state = imported;
+      saveState();
+      render();
+      toast('Data imported successfully');
+    } catch(err) {
+      alert('Could not import file. Make sure it is a valid IDP backup.');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ─── NAV ──────────────────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function statusLabel(s) {
+  return { not_started: 'Not started', in_progress: 'In progress', at_risk: 'At risk', complete: 'Complete ✓' }[s] || s;
+}
+
+function tabLabel(t) {
+  return { skills: 'I. Skills', projects: 'II. Projects', pubs: 'III. Pubs & Meetings' }[t] || t;
+}
+
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+loadState();
+render();
+checkAndFireNotifications();
+</script>
+</body>
+</html>
